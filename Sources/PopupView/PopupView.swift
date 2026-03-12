@@ -74,6 +74,13 @@ public struct Popup<PopupContent: View>: ViewModifier {
 
     var type: PopupType
     var displayMode: DisplayMode
+
+    private var isScrollType: Bool {
+#if os(iOS)
+        if case .scroll = type { return true }
+#endif
+        return false
+    }
     var position: Position
     var appearFrom: AppearAnimation?
     var disappearTo: AppearAnimation?
@@ -168,7 +175,7 @@ public struct Popup<PopupContent: View>: ViewModifier {
             }
             if position.isBottom {
                 return screenHeight - sheetContentRect.height
-                - (useKeyboardSafeArea ? keyboardHeightHelper.keyboardHeight : 0)
+                - (useKeyboardSafeArea && !isScrollType ? keyboardHeightHelper.keyboardHeight : 0)
                 - verticalPadding
                 - (useSafeAreaInset ? safeAreaInsets.bottom : 0)
                 - safeAreaInsets.top
@@ -184,7 +191,7 @@ public struct Popup<PopupContent: View>: ViewModifier {
         if position.isBottom {
             return presenterContentRect.height
             - sheetContentRect.height
-            - (useKeyboardSafeArea ? keyboardHeightHelper.keyboardHeight : 0)
+            - (useKeyboardSafeArea && !isScrollType ? keyboardHeightHelper.keyboardHeight : 0)
             - verticalPadding
             + safeAreaInsets.bottom
             - (useSafeAreaInset ? safeAreaInsets.bottom : 0)
@@ -389,8 +396,8 @@ public struct Popup<PopupContent: View>: ViewModifier {
                 ScrollView {
                     view()
                 }
-                // no heigher than its contents
-                .frame(maxHeight: scrollViewContentHeight)
+                // no higher than its contents, reduced by keyboard height when keyboard is visible
+                .frame(maxHeight: max(0, scrollViewContentHeight - (useKeyboardSafeArea ? keyboardHeightHelper.keyboardHeight : 0)))
                 .frameGetter($scrollViewRect)
             }
             .introspect(.scrollView, on: .iOS(.v15...)) { scrollView in
